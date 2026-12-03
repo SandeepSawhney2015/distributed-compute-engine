@@ -4,6 +4,8 @@
 using namespace std;
 
 int main(){
-    TcpServer(9000);
-    cout << "binded on port 9000!" << endl;
+    TcpServer sv(9000);
+    sv.listen();
+    cout << "binded and listening to socket port 9000!" << endl;
+    cin.get();//waits for enter to close out program
 }

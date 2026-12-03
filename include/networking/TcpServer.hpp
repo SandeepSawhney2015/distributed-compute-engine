@@ -26,4 +26,11 @@ class TcpServer{
             }
         }
         ~TcpServer() = default; //normal destructor, no explicit actions.
+
+        void listen(int backlog = 128){ //default param if none is applied of 128
+            int result = ::listen(serverSocket.getfd(), backlog); //always -1 if failed
+            if(result < 0){
+                throw std::system_error(errno, std::generic_category(), "failed to listen on the bound socket");
+            }
+        }
 };
