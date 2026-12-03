@@ -4,6 +4,7 @@
 #include <unistd.h>
 #include <system_error>
 #include <cerrno>
+#include <stdexcept>
 
 class Socket{
     private:
@@ -16,12 +17,22 @@ class Socket{
                 throw std::system_error(errno, std::generic_category(), "Socket creation failed");
             } 
         }
+
+        Socket(int existingFd){
+            if(existingFd < 0){
+                throw std::invalid_argument("Invalid socket file descriptor");
+            }
+            fd = existingFd;
+        }
+
         ~Socket(){
             if(fd != -1){close(fd);} //closes that specific, valid socket
         }
+
         int getfd() const {
             return fd;
         }
+
         Socket(const Socket&) = delete;
         Socket& operator=(const Socket&) = delete;
 

@@ -33,4 +33,12 @@ class TcpServer{
                 throw std::system_error(errno, std::generic_category(), "failed to listen on the bound socket");
             }
         }
+
+        Socket accept(){
+            int result = ::accept(serverSocket.getfd(), nullptr, nullptr);
+            if(result < 0){
+                throw std::system_error(errno, std::generic_category(), "failed to accept connection to server internal socket");
+            }
+            return Socket(result);
+        }
 };
