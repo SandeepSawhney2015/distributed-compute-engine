@@ -25,6 +25,7 @@ class TcpServer{
                 throw std::system_error(errno, std::generic_category(), "Socket binding failed");
             }
         }
+
         ~TcpServer() = default; //normal destructor, no explicit actions.
 
         void listen(int backlog = 128){ //default param if none is applied of 128

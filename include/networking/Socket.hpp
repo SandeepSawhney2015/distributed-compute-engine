@@ -18,7 +18,7 @@ class Socket{
             } 
         }
 
-        Socket(int existingFd){
+        explicit Socket(int existingFd){
             if(existingFd < 0){
                 throw std::invalid_argument("Invalid socket file descriptor");
             }
@@ -52,5 +52,21 @@ class Socket{
                 rhs.fd = -1;
             }
             return *this;
+        }
+
+        ssize_t receive(void* buffer, size_t length){
+            auto result = ::recv(fd, buffer, length, 0);
+            if(result < 0){
+                throw std::system_error(errno, std::generic_category(), "unable to receive data");
+            }
+            return result;
+        }
+
+        ssize_t send(const void* buffer, size_t length){
+            auto result = ::send(fd, buffer, length, 0);
+            if(result < 0){
+                throw std::system_error(errno, std::generic_category(), "unable to send data");
+            }
+            return result;
         }
 };
