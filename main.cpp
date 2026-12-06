@@ -6,7 +6,7 @@
 #include <memory>
 #include <string>
 #include <thread>
-#include "ClientManager.hpp"
+#include "include/networking/ClientManager.hpp"
 
 using namespace std;
 
@@ -21,7 +21,7 @@ void handleClient(std::shared_ptr<Socket> client, ClientManager& cm){
             return;//client disconnected
         }
         cout << "Recieved " << bytesRecieved << " bytes from client " << client->getfd() << endl;
-        cout << "[Client " << client->getfd() << "]";
+        cout << "[Client " << client->getfd() << "] ";
         cout.write(buffer, bytesRecieved);
         /*
         string response = "[Server] ";
@@ -45,14 +45,15 @@ void handleConsole(ClientManager& cm){
             case ClientCmdType::Send:
                 if(!(iss >> fd)){
                     cout << "Invalid fd, try again" << endl;
+                    break;
                 }
                 getline(iss >> std::ws, message);
-                cm.sendToClient(fd, message + '\n');
+                cm.sendToClient(fd, "[Server] " + message + '\n');
                 break;
             
             case ClientCmdType::Broadcast:
                 getline(iss >> std::ws, message);
-                cm.broadcast(message + '\n');
+                cm.broadcast("[Server] " + message + '\n');
                 break;
             
             default:
@@ -65,13 +66,18 @@ int main(){
     TcpServer sv(9000);
     sv.listen();
     cout << "bounded and listening, waiting for client connection" << endl;
+    ClientManager cm;
+
+    thread consoleThread(handleConsole, ref(cm));
+    consoleThread.detach();
     while(true){
-        Socket client1 = sv.accept();
+        auto client1 = std::make_shared<Socket>(sv.accept());
 
-        cout << "client connected!" << endl;
-        cout << client1.getfd() << endl;
+        cout << "[CLIENT " << client1->getfd() << " HAS CONNECTED]" << endl;
 
-        thread t(handleClient, std::move(client1));//create the thread for the client to exist on
+        cm.addClient(client1);
+
+        thread t(handleClient, client1, ref(cm));//create the thread for the client to exist on
         t.detach();
     }
 }
