@@ -5,6 +5,7 @@
 #include <system_error>
 #include <cerrno>
 #include <stdexcept>
+#include <mutex>
 
 class Socket{
     private:

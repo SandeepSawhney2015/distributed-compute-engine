@@ -12,6 +12,8 @@ using namespace std;
 
 //using the old single server to client now in a func so we can have threads of clients
 void handleClient(std::shared_ptr<Socket> client, ClientManager& cm){
+    string pending;
+    constexpr size_t MAX_MESSAGE_SIZE = 64 * 1024;
     while(true){
         char buffer[1024];
         auto bytesRecieved = client->receive(buffer, sizeof(buffer));
@@ -20,9 +22,34 @@ void handleClient(std::shared_ptr<Socket> client, ClientManager& cm){
             cm.removeClient(client->getfd());
             return;//client disconnected
         }
-        cout << "Recieved " << bytesRecieved << " bytes from client " << client->getfd() << endl;
-        cout << "[Client " << client->getfd() << "] ";
-        cout.write(buffer, bytesRecieved);
+        if(bytesRecieved < 0){
+            if(errno == EINTR){
+                continue;
+            }
+            cerr << "Receive failed" << endl;
+            cm.removeClient(client->getfd()); //quitting the client
+            return;
+        }
+        pending.append(buffer, bytesRecieved);
+        size_t complete = pending.find('\n');
+        while(complete != string::npos){
+            if(complete > MAX_MESSAGE_SIZE){
+                cm.removeClient(client->getfd());
+                return;
+            }
+            string message = pending.substr(0, complete);
+            pending.erase(0, complete + 1);
+            cout << "Recieved " << message.size() << " bytes from client " << client->getfd() << endl;
+            cout << "[Client " << client->getfd() << "] ";
+            cout.write(message.data(), message.size());
+            cout << endl;
+            complete = pending.find('\n');
+        }
+        //remaning too long
+        if(pending.size() > MAX_MESSAGE_SIZE){
+            cm.removeClient(client->getfd());
+            return;
+        }
         /*
         string response = "[Server] ";
         response.append(buffer, bytesRecieved); //configs the server as an echo server so clients dont fight for cin
