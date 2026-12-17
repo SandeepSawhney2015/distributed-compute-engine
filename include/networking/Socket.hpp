@@ -9,6 +9,7 @@
 class Socket{
     private:
         int fd; //operating sys socket file descriptor (fd)
+        std::mutex sendMutex;
     
     public:
         Socket(){
@@ -71,6 +72,8 @@ class Socket{
         }
 
         void sendAll(const char* buffer, size_t size){
+            std::lock_guard<std::mutex> lock(sendMutex);//making this thread safe
+
             size_t res = 0;
             while(res < size){
                 ssize_t sent = send(buffer + res, size - res);

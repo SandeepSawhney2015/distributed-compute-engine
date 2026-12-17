@@ -36,7 +36,7 @@ class ClientManager{
 
                 cl = x->second;
             }
-            cl->send(message.data(), message.size());
+            cl->sendAll(message.data(), message.size());
         }
 
         void broadcast(const std::string& message){
@@ -48,7 +48,7 @@ class ClientManager{
                 }
             }
             for(const auto& i : clientsTemp){
-                i->send(message.data(), message.size());
+                i->sendAll(message.data(), message.size());
             }
         }
 };
