@@ -69,4 +69,18 @@ class Socket{
             }
             return result;
         }
+
+        void sendAll(const char* buffer, size_t size){
+            size_t res = 0;
+            while(res < size){
+                ssize_t sent = send(buffer + res, size - res);
+                if(sent < 0){
+                    throw std::system_error(errno, std::generic_category(), "unable to send data fully!!");
+                }
+                if(sent == 0){
+                    throw std::runtime_error("did not send fully!");
+                }
+                res += sent;
+            }
+        }
 };
