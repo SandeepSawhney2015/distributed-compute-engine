@@ -7,6 +7,7 @@
 #include <string>
 #include <thread>
 #include "include/networking/ClientManager.hpp"
+#include <csignal>
 
 using namespace std;
 
@@ -14,48 +15,49 @@ using namespace std;
 void handleClient(std::shared_ptr<Socket> client, ClientManager& cm){
     string pending;
     constexpr size_t MAX_MESSAGE_SIZE = 64 * 1024;
-    while(true){
-        char buffer[1024];
-        auto bytesRecieved = client->receive(buffer, sizeof(buffer));
-        if(bytesRecieved == 0){
-            cout << "[Client " << client->getfd() << "] has disconnected" << endl;
-            cm.removeClient(client->getfd());
-            return;//client disconnected
-        }
-        if(bytesRecieved < 0){
-            if(errno == EINTR){
-                continue;
+
+    try {
+        while(true){
+            char buffer[1024];
+            auto bytesRecieved = client->receive(buffer, sizeof(buffer));
+
+            if(bytesRecieved == 0){
+                cout << "[Client " << client->getfd()
+                     << "] has disconnected" << endl;
+                break;
             }
-            cerr << "Receive failed" << endl;
-            cm.removeClient(client->getfd()); //quitting the client
-            return;
-        }
-        pending.append(buffer, bytesRecieved);
-        size_t complete = pending.find('\n');
-        while(complete != string::npos){
-            if(complete > MAX_MESSAGE_SIZE){
-                cm.removeClient(client->getfd());
-                return;
+
+            pending.append(buffer, bytesRecieved);
+            size_t complete = pending.find('\n');
+
+            while(complete != string::npos){
+                if(complete > MAX_MESSAGE_SIZE){
+                    throw std::runtime_error("Message too large");
+                }
+
+                string message = pending.substr(0, complete);
+                pending.erase(0, complete + 1);
+
+                cout << "Received " << message.size()
+                     << " bytes from client " << client->getfd() << endl;
+
+                cout << "[Client " << client->getfd() << "] ";
+                cout.write(message.data(), message.size());
+                cout << endl;
+
+                complete = pending.find('\n');
             }
-            string message = pending.substr(0, complete);
-            pending.erase(0, complete + 1);
-            cout << "Recieved " << message.size() << " bytes from client " << client->getfd() << endl;
-            cout << "[Client " << client->getfd() << "] ";
-            cout.write(message.data(), message.size());
-            cout << endl;
-            complete = pending.find('\n');
+
+            if(pending.size() > MAX_MESSAGE_SIZE){
+                throw std::runtime_error("Message too large");
+            }
         }
-        //remaning too long
-        if(pending.size() > MAX_MESSAGE_SIZE){
-            cm.removeClient(client->getfd());
-            return;
-        }
-        /*
-        string response = "[Server] ";
-        response.append(buffer, bytesRecieved); //configs the server as an echo server so clients dont fight for cin
-        client.send(response.data(), response.size()); //.data() yields the contiguous, underlying array in response
-        */
+    } catch(const std::exception& e){
+        cerr << "[Client " << client->getfd()
+             << "] Error: " << e.what() << endl;
     }
+
+    cm.removeClient(client->getfd());
 }
 
 void handleConsole(ClientManager& cm){
@@ -90,6 +92,7 @@ void handleConsole(ClientManager& cm){
 }
 
 int main(){
+    std::signal(SIGPIPE, SIG_IGN);
     TcpServer sv(9000);
     sv.listen();
     cout << "bounded and listening, waiting for client connection" << endl;
