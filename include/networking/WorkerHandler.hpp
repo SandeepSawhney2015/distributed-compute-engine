@@ -8,6 +8,7 @@
 #include <iostream>
 #include <vector>
 #include "WorkerInfo.hpp"
+#include <optional>
 
 class WorkerManager{
     private:
@@ -33,11 +34,11 @@ class WorkerManager{
             return true;
         }
 
-        WorkerInfo getWorker(int fd){
+        std::optional<WorkerInfo> getWorker(int fd){
             std::lock_guard<std::mutex> lock(workerMutex);
             if(workers.find(fd) != workers.end()){
                 return workers[fd];
             }
-            return {};
+            return std::nullopt;
         }
 };
