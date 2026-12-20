@@ -33,5 +33,11 @@ class WorkerManager{
             return true;
         }
 
-        
+        WorkerInfo getWorker(int fd){
+            std::lock_guard<std::mutex> lock(workerMutex);
+            if(workers.find(fd) != workers.end()){
+                return workers[fd];
+            }
+            return {};
+        }
 };
