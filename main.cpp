@@ -39,7 +39,8 @@ void routeMessage(const std::string& message, int clientFd, ClientManager &cm, W
             wm.addWorker(clientFd, pm.payload);
             break;
         case MessageType::RegisterClient:
-            cm.registerClient(clientFd, ClientRole::Client)
+            cm.registerClient(clientFd, ClientRole::Client);
+            break;
         case MessageType::JobStatus:
             std::istringstream iss(message);
             uint64_t jbId;
@@ -53,7 +54,7 @@ void routeMessage(const std::string& message, int clientFd, ClientManager &cm, W
                 cm.sendToClient(clientFd, "[Server] JOBSTATUS UNAVAILABLE (NOT REGISTERED JOB) \n");
             }
             break;
-        
+        //TODO complete rest of message type responses
     }
 }
 
