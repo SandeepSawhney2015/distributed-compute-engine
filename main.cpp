@@ -10,11 +10,55 @@
 #include "include/jobs/JobManager.hpp"
 #include "include/networking/WorkerHandler.hpp"
 #include <csignal>
+#include "include/protocol/MessageParser.hpp"
+#include <optional>
 
 using namespace std;
 
+string convertStaus(JobStatus js){
+    switch(js){
+        case JobStatus::Failed:
+            return "Failed";
+        case JobStatus::Completed:
+            return "Completed";
+        case JobStatus::Queued:
+            return "Queued";
+        case JobStatus::Running:
+            return "Running";
+        default:
+            return "";
+    }
+}
+
+void routeMessage(const std::string& message, int clientFd, ClientManager &cm, WorkerManager &wm, JobManager &jm){
+    ParsedMessage pm = parseMessage(message);
+
+    switch(pm.tp){
+        case MessageType::RegisterWorker:
+            cm.registerClient(clientFd, ClientRole::Worker);
+            wm.addWorker(clientFd, pm.payload);
+            break;
+        case MessageType::RegisterClient:
+            cm.registerClient(clientFd, ClientRole::Client)
+        case MessageType::JobStatus:
+            std::istringstream iss(message);
+            uint64_t jbId;
+            iss >> jbId;
+            std::optional<JobStatus> js = jm.getJob(jbId);
+            string st;
+            if(js != nullopt){
+                st = convertStatus(js);
+                cm.sendToClient(clientFd, "[Server] JOBSTATUS " + st + '\n');
+            } else {
+                cm.sendToClient(clientFd, "[Server] JOBSTATUS UNAVAILABLE (NOT REGISTERED JOB) \n");
+            }
+            break;
+        
+    }
+}
+
 //using the old single server to client now in a func so we can have threads of clients
-void handleClient(std::shared_ptr<Socket> client, ClientManager& cm){
+void handleClient(std::shared_ptr<Socket> client, ClientManager& cm, WorkerManager& wm, JobManager& jm){
     string pending;
     constexpr size_t MAX_MESSAGE_SIZE = 64 * 1024;
 
@@ -99,6 +143,8 @@ int main(){
     sv.listen();
     cout << "bounded and listening, waiting for client connection" << endl;
     ClientManager cm;
+    WorkerManager wm;
+    JobManager jm;
 
     thread consoleThread(handleConsole, ref(cm));
     consoleThread.detach();
@@ -109,7 +155,7 @@ int main(){
 
         cm.addClient(client1);
 
-        thread t(handleClient, client1, ref(cm));//create the thread for the client to exist on
+        thread t(handleClient, client1, ref(cm), ref(wm), ref(jm));//create the thread for the client to exist on
         t.detach();
     }
 }
