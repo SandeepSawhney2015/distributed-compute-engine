@@ -5,7 +5,7 @@
 #include <unordered_map>
 #include <cstdint>
 #include <mutex> //thread safety
-#include <queue>
+#include <deque>
 #include <optional>
 
 class JobManager{
@@ -30,5 +30,35 @@ class JobManager{
                 return jobs[id];
             }
             return std::nullopt;
+        }
+
+        std::optional<JobInfo> peekNextJob() {
+            std::lock_guard<std::mutex> lock(jobMutex);
+            if(pendingJobs.size() != 0){
+                auto it = jobs.find(pendingJobs.front());
+                if(it != jobs.end()){
+                    return it->second;
+                }
+            }
+            return std::nullopt;
+        }
+
+        bool assignJob(uint64_t jobId, int workerFd){
+            std::lock_guard<std::mutex> lock(jobMutex);
+            auto itJbMap = jobs.find(jobId);
+            if(pendingJobs.empty()){
+                return false;
+            }
+            if(itJbMap != jobs.end() and itJbMap->second.status == JobStatus::Queued and pendingJobs.front() == itJbMap->first){
+                pendingJobs.pop();
+                itJbMap->second.workerFd = workerFd;
+                itJbMap->second.status = JobStatus::Running;
+                return true;
+            }
+            return false;
+        }
+
+        bool completeJob(uint64_t jobId, int workerFd, const std::string& result){
+            
         }
 };

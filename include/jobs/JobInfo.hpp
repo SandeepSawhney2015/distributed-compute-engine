@@ -12,4 +12,4 @@ struct JobInfo{
     std::string payload;
     JobStatus status;
     std::string result;
-}
+};

@@ -7,6 +7,8 @@
 #include <string>
 #include <thread>
 #include "include/networking/ClientManager.hpp"
+#include "include/jobs/JobManager.hpp"
+#include "include/networking/WorkerHandler.hpp"
 #include <csignal>
 
 using namespace std;
