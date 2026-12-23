@@ -204,9 +204,7 @@ void handleClient(std::shared_ptr<Socket> client, ClientManager& cm, WorkerManag
                 cout << "Received " << message.size()
                      << " bytes from client " << client->getfd() << endl;
 
-                cout << "[Client " << client->getfd() << "] ";
-                cout.write(message.data(), message.size());
-                cout << endl;
+                routeMessage(message, client->getfd, cm, wm, jm);
 
                 complete = pending.find('\n');
             }
@@ -220,6 +218,7 @@ void handleClient(std::shared_ptr<Socket> client, ClientManager& cm, WorkerManag
              << "] Error: " << e.what() << endl;
     }
 
+    wm.removeWorker(client->getfd());
     cm.removeClient(client->getfd());
 }
 
