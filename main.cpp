@@ -6,8 +6,8 @@
 #include <memory>
 #include <string>
 #include <thread>
-#include "include/networking/ClientManager.hpp"
-#include "include/jobs/JobManager.hpp"
+#include "include/networking/ClientManager/ClientManager.hpp"
+#include "include/jobs/JobManager/JobManager.hpp"
 #include "include/networking/WorkerHandler.hpp"
 #include <csignal>
 #include "include/protocol/MessageParser.hpp"
@@ -15,7 +15,7 @@
 
 using namespace std;
 
-string convertStaus(JobStatus js){
+string convertStatus(JobStatus js){
     switch(js){
         case JobStatus::Failed:
             return "Failed";
@@ -204,7 +204,7 @@ void handleClient(std::shared_ptr<Socket> client, ClientManager& cm, WorkerManag
                 cout << "Received " << message.size()
                      << " bytes from client " << client->getfd() << endl;
 
-                routeMessage(message, client->getfd, cm, wm, jm);
+                routeMessage(message, client->getfd(), cm, wm, jm);
 
                 complete = pending.find('\n');
             }

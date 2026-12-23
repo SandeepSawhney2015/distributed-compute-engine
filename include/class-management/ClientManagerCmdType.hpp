@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../networking/ClientManager.hpp"
+#include "../networking/ClientManager/ClientManager.hpp"
 #include <string>
 
 enum ClientCmdType : char{ //saves on space
