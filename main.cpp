@@ -30,33 +30,149 @@ string convertStaus(JobStatus js){
     }
 }
 
-void routeMessage(const std::string& message, int clientFd, ClientManager &cm, WorkerManager &wm, JobManager &jm){
+void routeMessage(
+    const std::string& message,
+    int clientFd,
+    ClientManager& cm,
+    WorkerManager& wm,
+    JobManager& jm
+) {
     ParsedMessage pm = parseMessage(message);
 
-    switch(pm.tp){
-        case MessageType::RegisterWorker:
-            cm.registerClient(clientFd, ClientRole::Worker);
-            wm.addWorker(clientFd, pm.payload);
-            break;
-        case MessageType::RegisterClient:
-            cm.registerClient(clientFd, ClientRole::Client);
-            break;
-        case MessageType::JobStatus:
-            std::istringstream iss(message);
-            uint64_t jbId;
-            iss >> jbId;
-            std::optional<JobStatus> js = jm.getJob(jbId);
-            string st;
-            if(js != nullopt){
-                st = convertStatus(js);
-                cm.sendToClient(clientFd, "[Server] JOBSTATUS " + st + '\n');
+    switch (pm.tp) {
+        case MessageType::RegisterWorker: {
+            if (!cm.registerClient(clientFd, ClientRole::Worker)) {
+                cm.sendToClient(clientFd, "ERROR REGISTRATION_FAILED\n");
+                break;
+            }
+
+            if (wm.addWorker(clientFd, pm.payload)) {
+                cm.sendToClient(clientFd, "WORKER_REGISTERED\n");
             } else {
-                cm.sendToClient(clientFd, "[Server] JOBSTATUS UNAVAILABLE (NOT REGISTERED JOB) \n");
+                cm.sendToClient(clientFd, "ERROR WORKER_REGISTRATION_FAILED\n");
             }
             break;
-        //TODO complete rest of message type responses
+        }
+
+        case MessageType::RegisterClient: {
+            if (cm.registerClient(clientFd, ClientRole::Client)) {
+                cm.sendToClient(clientFd, "CLIENT_REGISTERED\n");
+            } else {
+                cm.sendToClient(clientFd, "ERROR REGISTRATION_FAILED\n");
+            }
+            break;
+        }
+
+        case MessageType::HeartBeat: {
+            if (cm.getRole(clientFd) != ClientRole::Worker) {
+                cm.sendToClient(clientFd, "ERROR UNAUTHORIZED\n");
+                break;
+            }
+
+            if (!wm.updateHeartbeat(clientFd)) {
+                cm.sendToClient(clientFd, "ERROR WORKER_NOT_FOUND\n");
+            }
+            break;
+        }
+
+        case MessageType::SubmitJob: {
+            if (cm.getRole(clientFd) != ClientRole::Client) {
+                cm.sendToClient(clientFd, "ERROR UNAUTHORIZED\n");
+                break;
+            }
+
+            if (pm.payload.empty()) {
+                cm.sendToClient(clientFd, "ERROR EMPTY_JOB\n");
+                break;
+            }
+
+            uint64_t jobId = jm.submitJob(pm.payload, clientFd);
+
+            cm.sendToClient(clientFd,
+                "JOB_SUBMITTED " + std::to_string(jobId) + "\n");
+
+            break;
+        }
+
+        case MessageType::JobStatus: {
+            if (cm.getRole(clientFd) != ClientRole::Client) {
+                cm.sendToClient(clientFd, "ERROR UNAUTHORIZED\n");
+                break;
+            }
+
+            std::istringstream iss(pm.payload);
+            uint64_t jobId;
+
+            if (!(iss >> jobId)) {
+                cm.sendToClient(clientFd, "ERROR INVALID_JOB_ID\n");
+                break;
+            }
+
+            auto job = jm.getJob(jobId);
+
+            if (!job.has_value()) {
+                cm.sendToClient(clientFd, "ERROR JOB_NOT_FOUND\n");
+                break;
+            }
+
+            if (job->clientFd != clientFd) {
+                cm.sendToClient(clientFd, "ERROR UNAUTHORIZED\n");
+                break;
+            }
+
+            cm.sendToClient(clientFd,
+                "JOB_STATUS " + std::to_string(jobId) + " " +
+                convertStatus(job->status) + "\n");
+
+            if (job->status == JobStatus::Completed) {
+                cm.sendToClient(clientFd,
+                    "JOB_RESULT " + std::to_string(jobId) + " " +
+                    job->result + "\n");
+            }
+
+            break;
+        }
+
+        case MessageType::JobResult: {
+            if (cm.getRole(clientFd) != ClientRole::Worker) {
+                cm.sendToClient(clientFd, "ERROR UNAUTHORIZED\n");
+                break;
+            }
+
+            std::istringstream iss(pm.payload);
+            uint64_t jobId;
+            std::string result;
+
+            if (!(iss >> jobId)) {
+                cm.sendToClient(clientFd, "ERROR INVALID_JOB_ID\n");
+                break;
+            }
+
+            std::getline(iss >> std::ws, result);
+
+            if (!jm.completeJob(jobId, clientFd, result)) {
+                cm.sendToClient(clientFd, "ERROR JOB_COMPLETION_FAILED\n");
+                break;
+            }
+
+            cm.sendToClient(clientFd,
+                "JOB_RESULT_ACCEPTED " + std::to_string(jobId) + "\n");
+
+            break;
+        }
+
+        case MessageType::AssignJob: {
+            cm.sendToClient(clientFd, "ERROR UNAUTHORIZED\n");
+            break;
+        }
+
+        case MessageType::Unknown:
+        default: {
+            cm.sendToClient(clientFd, "ERROR UNKNOWN_COMMAND\n");
+            break;
+        }
     }
-}
+} //completed with AI
 
 //using the old single server to client now in a func so we can have threads of clients
 void handleClient(std::shared_ptr<Socket> client, ClientManager& cm, WorkerManager& wm, JobManager& jm){
