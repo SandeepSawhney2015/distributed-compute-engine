@@ -2,7 +2,7 @@ CXX = g++
 CXXFLAGS = -std=c++20 -Wall -Wextra -pthread
 
 TARGET = server
-SRC = main.cpp include/jobs/JobManager/JobManager.cpp include/networking/ClientManager/ClientManager.cpp
+SRC = main.cpp include/jobs/JobManager/JobManager.cpp include/networking/ClientManager/ClientManager.cpp include/networking/Socket/Socket.cpp include/networking/TcpServer/TcpServer.cpp include/networking/WorkerManager/WorkerManager.cpp include/protocol/MessageParser/MessageParser.cpp
 HEADERS = $(wildcard include/*/*.hpp) $(wildcard include/*/*/*.hpp)
 
 .PHONY: all clean run debug

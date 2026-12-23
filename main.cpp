@@ -1,4 +1,4 @@
-#include "include/networking/TcpServer.hpp"
+#include "include/networking/TcpServer/TcpServer.hpp"
 #include "include/class-management/ClientManagerCmdType.hpp"
 #include <iostream>
 #include <sstream>
@@ -8,9 +8,9 @@
 #include <thread>
 #include "include/networking/ClientManager/ClientManager.hpp"
 #include "include/jobs/JobManager/JobManager.hpp"
-#include "include/networking/WorkerHandler.hpp"
+#include "include/networking/WorkerManager/WorkerManager.hpp"
 #include <csignal>
-#include "include/protocol/MessageParser.hpp"
+#include "include/protocol/MessageParser/MessageParser.hpp"
 #include <optional>
 
 using namespace std;

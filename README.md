@@ -58,7 +58,7 @@ The project explores the underlying engineering challenges of distributed system
 
 ### Worker management
 
-The `WorkerManager` class in [`WorkerHandler.hpp`](include/networking/WorkerHandler.hpp) stores worker metadata independently of the client connection registry.
+The `WorkerManager` class in [`WorkerManager.hpp`](include/networking/WorkerManager/WorkerManager.hpp) stores worker metadata independently of the client connection registry.
 
 | Method | Purpose |
 | :--- | :--- |
@@ -72,7 +72,7 @@ The current availability check considers the busy flag, not heartbeat age or har
 
 ### Job management
 
-[`JobManager.hpp`](include/jobs/JobManager.hpp) provides the engine's in-memory job lifecycle. Each job tracks its ID, submitting client, optional assigned worker, payload, execution status, and result.
+[`JobManager.hpp`](include/jobs/JobManager/JobManager.hpp) provides the engine's in-memory job lifecycle. Each job tracks its ID, submitting client, optional assigned worker, payload, execution status, and result.
 
 | Method | Purpose |
 | :--- | :--- |
@@ -247,7 +247,7 @@ COMMAND [payload]\n
 | `JOB_RESULT` | Worker → Coordinator | Report a completed workload's result. |
 | `ERROR` | Coordinator → Client / Worker | Reserved error token; currently parsed as `Unknown`. |
 
-The command names exist in [`MessageParser.hpp`](include/protocol/MessageParser.hpp). Payload schemas, acknowledgments, job ID serialization, authentication, and command routing are still under development.
+The command names exist in [`MessageParser.hpp`](include/protocol/MessageParser/MessageParser.hpp). Payload schemas, acknowledgments, job ID serialization, authentication, and command routing are still under development.
 
 ## Repository structure
 
@@ -258,20 +258,32 @@ distributed-compute-engine/
 ├── README.md
 └── include/
     ├── networking/
-    │   ├── Socket.hpp               # RAII socket ownership and I/O
-    │   ├── TcpServer.hpp            # TCP bind, listen, accept
-    │   ├── ClientManager.hpp        # Connection registry and messaging
+    │   ├── Socket/
+    │   │   ├── Socket.hpp           # RAII socket ownership and I/O
+    │   │   └── Socket.cpp
+    │   ├── TcpServer/
+    │   │   ├── TcpServer.hpp        # TCP bind, listen, accept
+    │   │   └── TcpServer.cpp
+    │   ├── ClientManager/
+    │   │   ├── ClientManager.hpp    # Connection registry and messaging
+    │   │   └── ClientManager.cpp
+    │   ├── WorkerManager/
+    │   │   ├── WorkerManager.hpp    # Worker registry and heartbeats
+    │   │   └── WorkerManager.cpp
     │   ├── ClientInfo.hpp           # Client metadata
     │   ├── ClientRole.hpp           # Client role model
-    │   ├── WorkerHandler.hpp        # WorkerManager implementation
     │   └── WorkerInfo.hpp           # Worker metadata
     ├── protocol/
     │   ├── MessageType.hpp          # Protocol command types
-    │   └── MessageParser.hpp        # Command and payload parsing
+    │   └── MessageParser/
+    │       ├── MessageParser.hpp    # Command and payload parsing
+    │       └── MessageParser.cpp
     ├── jobs/
     │   ├── JobInfo.hpp              # Job metadata and results
     │   ├── JobStatus.hpp            # Job lifecycle states
-    │   └── JobManager.hpp           # FIFO queue and state transitions
+    │   └── JobManager/
+    │       ├── JobManager.hpp       # FIFO queue and state transitions
+    │       └── JobManager.cpp
     └── class-management/
         └── ClientManagerCmdType.hpp # Console command classification
 ```
