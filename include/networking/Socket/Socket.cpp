@@ -65,7 +65,7 @@ ssize_t Socket::send(const void* buffer, size_t length){
 }
 
 void Socket::sendAll(const char* buffer, size_t size){
-    lock_guard<mutex> lock(sendMutex);//making this thread safe
+    lock_guard<mutex> lock(sendMutex);//making this thread saf
 
     size_t res = 0;
     while(res < size){
